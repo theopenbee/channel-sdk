@@ -18,6 +18,18 @@ export interface InboundMessage {
   time?: number;
 }
 
+export interface ObservedMessage {
+  chat_id: string;
+  chat_name?: string;
+  sender_id: string;
+  sender_name?: string;
+  message_id?: string;
+  text?: string;
+  attachments?: Attachment[];
+  context?: Record<string, unknown>;
+  time?: number;
+}
+
 export interface ReplyTo {
   message_id?: string;
   raw?: string;
@@ -174,6 +186,7 @@ export interface ChannelContext {
   mediaDir: string;
   openbeeVersion: string;
   dispatch(message: InboundMessage): void;
+  observe(message: ObservedMessage): void;
   migrateChat(fromChatId: string, toChatId: string): void;
   uiAction(action: UIAction): Promise<UIMessage>;
   saveMedia(data: Uint8Array, ext: string): Promise<string>;

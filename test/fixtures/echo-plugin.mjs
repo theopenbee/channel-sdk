@@ -35,6 +35,10 @@ defineChannel({
       ctx.dispatch({ chat_id: "echo", sender_id: "echo", text });
       return {};
     }
+    if (process.env.OBSERVE) {
+      ctx.observe(JSON.parse(msg.content));
+      return {};
+    }
     if (process.env.MIGRATE) {
       ctx.migrateChat(msg.chat_id, "moved");
     }

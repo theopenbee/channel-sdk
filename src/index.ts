@@ -116,6 +116,9 @@ export function defineChannel(def: ChannelDefinition, io?: ChannelIO): void {
     dispatch: (message) => {
       void peer.notify("inbound", message);
     },
+    observe: (message) => {
+      void peer.notify("observe", message);
+    },
     migrateChat: (fromChatId, toChatId) => {
       void peer.notify("migrate_chat", { from_chat_id: fromChatId, to_chat_id: toChatId });
     },

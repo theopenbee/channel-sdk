@@ -46,6 +46,18 @@ Set `capabilities: { ui_blocks: true }` when the platform can draw components su
 
 When a user ticks an item or submits a form, call `ctx.uiAction(...)` with the `message_id`, the block's `id`, the action (`check` with `item` and `checked`, or `submit` with `values`) and `inbound` naming the user and chat. It resolves with the message's `ui` and every part's current state, so the plugin can redraw the message. A submitted form also reaches the agent as the user's reply. It rejects with `RpcError`: `code` is `CODE_UI_SUBMITTED` when the form was already sent, `CODE_UI_NOT_FOUND` for an unknown message or block, `CODE_INVALID_PARAMS` for bad values. See [UI blocks](https://github.com/theopenbee/openbee/blob/main/docs/channel-plugin-protocol.md#ui-blocks) in the protocol.
 
+## Observed messages
+
+`ctx.observe(msg)` records a group message that is not addressed to the bot, so a watcher worker can digest it later. openbee never replies to, reacts to, or creates tasks from it; older openbee versions ignore it.
+
+| Field | Rule |
+|---|---|
+| `chat_id`, `sender_id` | Required; `chat_id` is the same value `dispatch` uses for that chat (no `:`) |
+| `chat_name`, `sender_name` | Optional display names |
+| `message_id` | Optional, same form as the inbound `message_id`; used for dedup |
+| `text`, `attachments` | At least one; attachments carry `type` and `name` with `path: ""`, do not download media |
+| `context`, `time` | Optional JSON object; Unix ms |
+
 ## Context
 
 | Field | Description |
@@ -57,6 +69,7 @@ When a user ticks an item or submits a form, call `ctx.uiAction(...)` with the `
 | `dataDir` | Private writable directory for this plugin |
 | `mediaDir` | Directory where inbound attachments must be stored |
 | `dispatch(msg)` | Hand an inbound message to openbee |
+| `observe(msg)` | Record a group message not addressed to the bot (`ObservedMessage`); openbee never replies to it |
 | `migrateChat(fromChatId, toChatId)` | Tell openbee a chat got a new id, so pending and running tasks follow it |
 | `uiAction(action)` | Report a click on a component from `send.ui`; resolves with the updated `ui` |
 | `saveMedia(data, ext)` | Write an attachment into `mediaDir` and return its path |

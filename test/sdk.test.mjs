@@ -184,6 +184,26 @@ test("migrateChat sends a migrate_chat notification", async () => {
   p.child.kill();
 });
 
+test("observe sends an observe notification with the exact payload", async () => {
+  const p = await initialized({ OBSERVE: "1" });
+  const observed = {
+    chat_id: "-1001234",
+    chat_name: "Product team",
+    sender_id: "456",
+    sender_name: "Alice",
+    message_id: "m1",
+    text: "we should ship on friday",
+    attachments: [{ type: "image", path: "", name: "photo.jpg" }],
+    context: { chat_type: "supergroup" },
+    time: 1761300000000,
+  };
+  const note = p.waitFor((m) => m.method === "observe");
+  await p.request("send", { session_key: "echo:c:u", chat_id: "c", session_scope: "u", proactive: false, content: JSON.stringify(observed) }).response;
+  const msg = await note;
+  assert.deepEqual(msg, { jsonrpc: "2.0", method: "observe", params: observed });
+  p.child.kill();
+});
+
 test("initialize declares capabilities and send passes buttons through", async () => {
   const p = startPlugin({ BUTTONS: "1" });
   const res = await p.request("initialize", initParams()).response;
