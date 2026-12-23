@@ -40,6 +40,12 @@ defineChannel({
 
 Set `capabilities: { buttons: true }` next to `start` and `send` when the platform can show buttons. openbee then adds `buttons` (`{ label, text, style? }`) to some `send` requests, always together with `content`. A click answers for the clicking user: dispatch an inbound message with the button's `text`, the clicker as `sender_id`, the `chat_id` and `session_scope` of that send, and the id of the message that carried the buttons as `message_id`. See [Buttons](https://github.com/theopenbee/openbee/blob/main/docs/channel-plugin-protocol.md#buttons) in the protocol.
 
+## UI blocks
+
+Set `capabilities: { ui_blocks: true }` when the platform can draw components such as charts, checklists and forms. A `send` whose message has `openbee-ui` blocks then also carries `ui`: `message_id` plus `parts`, the message in order. A part has `text` (Markdown) and, for a component, `block` (`UIBlock`) and `state` once a user has acted. `content` still holds the whole message as Markdown.
+
+When a user ticks an item or submits a form, call `ctx.uiAction(...)` with the `message_id`, the block's `id`, the action (`check` with `item` and `checked`, or `submit` with `values`) and `inbound` naming the user and chat. It resolves with the message's `ui` and every part's current state, so the plugin can redraw the message. A submitted form also reaches the agent as the user's reply. It rejects with `RpcError`: `code` is `CODE_UI_SUBMITTED` when the form was already sent, `CODE_UI_NOT_FOUND` for an unknown message or block, `CODE_INVALID_PARAMS` for bad values. See [UI blocks](https://github.com/theopenbee/openbee/blob/main/docs/channel-plugin-protocol.md#ui-blocks) in the protocol.
+
 ## Context
 
 | Field | Description |
@@ -52,6 +58,7 @@ Set `capabilities: { buttons: true }` next to `start` and `send` when the platfo
 | `mediaDir` | Directory where inbound attachments must be stored |
 | `dispatch(msg)` | Hand an inbound message to openbee |
 | `migrateChat(fromChatId, toChatId)` | Tell openbee a chat got a new id, so pending and running tasks follow it |
+| `uiAction(action)` | Report a click on a component from `send.ui`; resolves with the updated `ui` |
 | `saveMedia(data, ext)` | Write an attachment into `mediaDir` and return its path |
 | `log.debug/info/warn/error(message, fields?)` | Structured logs in the openbee log |
 

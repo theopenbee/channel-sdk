@@ -15,6 +15,7 @@ import {
   PROTOCOL_VERSION,
 } from "./rpc.js";
 import type {
+  UIMessage,
   ChannelContext,
   ChannelDefinition,
   ChannelHandle,
@@ -24,7 +25,15 @@ import type {
 } from "./types.js";
 
 export * from "./types.js";
-export { PROTOCOL_VERSION } from "./rpc.js";
+export {
+  CODE_INVALID_PARAMS,
+  CODE_UI_NOT_FOUND,
+  CODE_UI_SUBMITTED,
+  PROTOCOL_VERSION,
+  RpcError,
+} from "./rpc.js";
+
+const UI_ACTION_TIMEOUT = 10_000;
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -110,6 +119,7 @@ export function defineChannel(def: ChannelDefinition, io?: ChannelIO): void {
     migrateChat: (fromChatId, toChatId) => {
       void peer.notify("migrate_chat", { from_chat_id: fromChatId, to_chat_id: toChatId });
     },
+    uiAction: async (action) => (await peer.request("ui_action", action, UI_ACTION_TIMEOUT)) as UIMessage,
     saveMedia: async (data, ext) => {
       const suffix = ext ? (ext.startsWith(".") ? ext : "." + ext) : "";
       const path = join(p.media_dir, `${Date.now()}-${randomBytes(4).toString("hex")}${suffix}`);

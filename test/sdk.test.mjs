@@ -195,3 +195,43 @@ test("initialize declares capabilities and send passes buttons through", async (
   assert.deepEqual(JSON.parse(note.params.raw).buttons, buttons);
   p.child.kill();
 });
+
+test("uiAction sends a ui_action request and resolves with the reply", async () => {
+  const p = startPlugin({ UI_BLOCKS: "1" });
+  const res = await p.request("initialize", initParams()).response;
+  assert.deepEqual(res.result, { protocol_version: 1, capabilities: { buttons: true, ui_blocks: true } });
+  const ui = { message_id: "m1", parts: [{ block: { type: "checklist", id: "b1", items: [{ label: "A" }] }, text: "- [ ] A" }] };
+  const action = p.waitFor((m) => m.method === "ui_action");
+  const sent = p.request("send", { session_key: "echo:c:u", chat_id: "c", session_scope: "u", proactive: false, content: "- [ ] A", ui });
+  const req = await action;
+  assert.equal(typeof req.id, "string");
+  assert.deepEqual(req.params, { message_id: "m1", block_id: "b1", action: "check", item: 0, checked: true, inbound: { chat_id: "c", sender_id: "u" } });
+  const inbound = p.waitFor((m) => m.method === "inbound");
+  const reply = { message_id: "m1", parts: [{ ...ui.parts[0], state: { checked: [true] } }] };
+  p.write({ id: req.id, result: reply });
+  assert.equal((await inbound).params.text, "ui:" + JSON.stringify(reply));
+  assert.deepEqual((await sent.response).result, {});
+  p.child.kill();
+});
+
+test("uiAction rejects with the error code from openbee", async () => {
+  const p = startPlugin({ UI_BLOCKS: "1" });
+  await p.request("initialize", initParams()).response;
+  const action = p.waitFor((m) => m.method === "ui_action");
+  const sent = p.request("send", { session_key: "echo:c:u", chat_id: "c", session_scope: "u", proactive: false, content: "x", ui: { message_id: "m1", parts: [] } });
+  const req = await action;
+  const inbound = p.waitFor((m) => m.method === "inbound");
+  p.write({ id: req.id, error: { code: -32005, message: "form already submitted" } });
+  assert.equal((await inbound).params.text, "ui-error:-32005:form already submitted");
+  await sent.response;
+  p.child.kill();
+});
+
+test("responses to unknown ids are ignored", async () => {
+  const p = await initialized();
+  p.write({ id: "p99", result: {} });
+  const inbound = p.waitFor((m) => m.method === "inbound");
+  await p.request("send", { session_key: "echo:c:u", chat_id: "c", session_scope: "u", proactive: false, content: "still here" }).response;
+  assert.equal((await inbound).params.text, "still here");
+  p.child.kill();
+});

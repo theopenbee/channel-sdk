@@ -29,6 +29,106 @@ export interface Button {
   style?: "danger";
 }
 
+export type UIBlockType = "chart" | "steps" | "cards" | "swatches" | "metrics" | "checklist" | "form";
+
+export interface UISeries {
+  name?: string;
+  values: number[];
+}
+
+export interface UIStep {
+  title: string;
+  body?: string;
+  image?: string;
+}
+
+export interface UICard {
+  title: string;
+  subtitle?: string;
+  body?: string;
+  image?: string;
+  url?: string;
+  tag?: string;
+}
+
+export interface UIColor {
+  name?: string;
+  hex: string;
+  note?: string;
+}
+
+export interface UIMetric {
+  label: string;
+  value: string;
+  change?: string;
+  tone?: "positive" | "negative" | "neutral";
+  note?: string;
+}
+
+export interface UIItem {
+  label: string;
+  checked?: boolean;
+}
+
+export type UIInput = "text" | "number" | "slider" | "select" | "toggle";
+
+export interface UIField {
+  name: string;
+  label: string;
+  input: UIInput;
+  placeholder?: string;
+  options?: string[];
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  value?: string;
+  required?: boolean;
+}
+
+export interface UIBlock {
+  type: UIBlockType;
+  id?: string;
+  title?: string;
+  chart?: "bar" | "line" | "pie";
+  unit?: string;
+  labels?: string[];
+  series?: UISeries[];
+  steps?: UIStep[];
+  cards?: UICard[];
+  colors?: UIColor[];
+  metrics?: UIMetric[];
+  items?: UIItem[];
+  fields?: UIField[];
+  submit?: string;
+}
+
+export interface UIState {
+  checked?: boolean[];
+  values?: Record<string, string>;
+}
+
+export interface UIPart {
+  text?: string;
+  block?: UIBlock;
+  state?: UIState;
+}
+
+export interface UIMessage {
+  message_id: string;
+  parts: UIPart[];
+}
+
+interface UIActionBase {
+  message_id: string;
+  block_id: string;
+  inbound: InboundMessage;
+}
+
+export type UIAction =
+  | (UIActionBase & { action: "check"; item: number; checked: boolean })
+  | (UIActionBase & { action: "submit"; values: Record<string, string> });
+
 export interface SendRequest {
   session_key: string;
   chat_id: string;
@@ -38,6 +138,7 @@ export interface SendRequest {
   content?: string;
   media?: { path: string; name: string };
   buttons?: Button[];
+  ui?: UIMessage;
 }
 
 export interface SendResult {
@@ -74,6 +175,7 @@ export interface ChannelContext {
   openbeeVersion: string;
   dispatch(message: InboundMessage): void;
   migrateChat(fromChatId: string, toChatId: string): void;
+  uiAction(action: UIAction): Promise<UIMessage>;
   saveMedia(data: Uint8Array, ext: string): Promise<string>;
   log: Logger;
 }
@@ -84,6 +186,7 @@ export interface ChannelHandle {
 
 export interface ChannelCapabilities {
   buttons?: boolean;
+  ui_blocks?: boolean;
 }
 
 export interface ChannelDefinition {
